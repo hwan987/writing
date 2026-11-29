@@ -1,0 +1,6 @@
+{
+  "name": "At First",
+  "description": "Korean middle school English writing app for telling three-sentence stories about a change of mind, with optional sentence frames and a focused writing coach.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

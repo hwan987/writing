@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isTeacher() {
+      return isSignedIn() && request.auth.token.email == 'choijunghwan0908@gmail.com';
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'currentLevel', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'currentLevel', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && data.currentLevel is int
+        && data.currentLevel >= 1
+        && data.currentLevel <= 3
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWritingSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'date', 'topicCategory', 'topic', 'isImagined',
+          'planFirst', 'planEvent', 'planNow', 'level', 'nextLevel',
+          'hintCount', 'hintStages', 'firstDraft', 'finalText', 'reflection',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'date', 'topicCategory', 'topic', 'isImagined',
+          'planFirst', 'planEvent', 'planNow', 'level', 'nextLevel',
+          'hintCount', 'hintStages', 'firstDraft', 'finalText', 'reflection',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && data.date is string
+        && data.date.size() <= 20
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.topicCategory is string
+        && data.topicCategory in ['음식', '운동', '학교생활', '직접 정하기']
+        && data.topic is string
+        && data.topic.size() >= 1
+        && data.topic.size() <= 120
+        && data.isImagined is bool
+        && data.planFirst is string
+        && data.planFirst.size() <= 300
+        && data.planEvent is string
+        && data.planEvent.size() <= 300
+        && data.planNow is string
+        && data.planNow.size() <= 300
+        && data.level is int
+        && data.level >= 1
+        && data.level <= 3
+        && data.nextLevel is int
+        && data.nextLevel >= 1
+        && data.nextLevel <= 3
+        && data.hintCount is int
+        && data.hintCount >= 0
+        && data.hintCount <= 20
+        && data.hintStages is list
+        && data.hintStages.size() <= 10
+        && (data.hintStages.size() == 0 || (data.hintStages[0] is int && data.hintStages[0] >= 1 && data.hintStages[0] <= 3))
+        && data.firstDraft is string
+        && data.firstDraft.size() <= 2000
+        && data.finalText is string
+        && data.finalText.size() <= 2000
+        && data.reflection is string
+        && data.reflection.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /userProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'currentLevel', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /writingSessions/{sessionId} {
+      allow get: if isSignedIn()
+        && isValidId(sessionId)
+        && (existing().ownerId == request.auth.uid || isTeacher());
+      allow list: if isSignedIn()
+        && (existing().ownerId == request.auth.uid || isTeacher());
+      allow create: if isSignedIn()
+        && isValidId(sessionId)
+        && isValidWritingSession(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(sessionId)
+        && existing().ownerId == request.auth.uid
+        && isValidWritingSession(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'date', 'topicCategory', 'topic', 'isImagined',
+          'planFirst', 'planEvent', 'planNow', 'level', 'nextLevel',
+          'hintCount', 'hintStages', 'firstDraft', 'finalText', 'reflection',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

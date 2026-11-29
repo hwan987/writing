@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores a student's current writing support level across sessions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in records.",
+          "maxLength": 100
+        },
+        "currentLevel": {
+          "type": "integer",
+          "description": "Adaptive support level (1, 2, or 3)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["ownerId", "displayName", "currentLevel", "updatedAt"]
+    },
+    "WritingSession": {
+      "title": "WritingSession",
+      "description": "A three-sentence writing session saved by a student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name.",
+          "maxLength": 100
+        },
+        "date": {
+          "type": "string",
+          "description": "Session date in YYYY-MM-DD format.",
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "topicCategory": {
+          "type": "string",
+          "description": "Selected category button label.",
+          "enum": ["음식", "운동", "학교생활", "직접 정하기"]
+        },
+        "topic": {
+          "type": "string",
+          "description": "Student-entered topic.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isImagined": {
+          "type": "boolean",
+          "description": "Whether the student chose an imagined experience."
+        },
+        "planFirst": {
+          "type": "string",
+          "description": "Planning note for first thought.",
+          "maxLength": 300
+        },
+        "planEvent": {
+          "type": "string",
+          "description": "Planning note for experience.",
+          "maxLength": 300
+        },
+        "planNow": {
+          "type": "string",
+          "description": "Planning note for current thought.",
+          "maxLength": 300
+        },
+        "level": {
+          "type": "integer",
+          "description": "Support level (1, 2, or 3) active for this session."
+        },
+        "nextLevel": {
+          "type": "integer",
+          "description": "Recommended support level (1, 2, or 3) for the next session."
+        },
+        "hintCount": {
+          "type": "integer",
+          "description": "Total number of AI hints used."
+        },
+        "hintStages": {
+          "type": "array",
+          "description": "List of hint stages used (1, 2, or 3), bounded to 10 entries."
+        },
+        "firstDraft": {
+          "type": "string",
+          "description": "Frozen first submitted draft.",
+          "maxLength": 2000
+        },
+        "finalText": {
+          "type": "string",
+          "description": "Final revised story text.",
+          "maxLength": 2000
+        },
+        "reflection": {
+          "type": "string",
+          "description": "Student reflection on what changed.",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "date",
+        "topicCategory",
+        "topic",
+        "isImagined",
+        "planFirst",
+        "planEvent",
+        "planNow",
+        "level",
+        "nextLevel",
+        "hintCount",
+        "hintStages",
+        "firstDraft",
+        "finalText",
+        "reflection",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-student profile storing adaptive support level."
+    },
+    "/writingSessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/WritingSession"
+      },
+      "description": "Student writing sessions readable by owner or the verified teacher email."
+    }
+  }
+}
